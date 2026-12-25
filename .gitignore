@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local env / secrets
+.env
+.env.*
+!.env.example
+
+# Raw source FBX/exe packs & unrelated local files
+3d/
+3d models/
+willowboxart_free_christmas_pack_fbx/
+babe_ascii.html
+*.exe
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.log
