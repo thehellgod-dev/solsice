@@ -31,6 +31,8 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   background-color: var(--arctic-midnight);
   color: var(--text-primary);
@@ -38,6 +40,7 @@ body,
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 button,
@@ -165,6 +168,7 @@ input[type='range'].studio-slider::-moz-range-thumb {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -203,11 +207,15 @@ input[type='range'].studio-slider::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(16px, 2.8vw, 32px);
-  z-index: 10;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  z-index: 20;
 }
 
-.overlay-layer > * {
+.overlay-layer>* {
   pointer-events: none;
 }
 
@@ -347,11 +355,9 @@ input[type='range'].studio-slider::-moz-range-thumb {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0) 48%
-  );
+  background: linear-gradient(145deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0) 48%);
   pointer-events: none;
 }
 
@@ -736,12 +742,10 @@ input[type='range'].studio-slider::-moz-range-thumb {
 .skeleton-aurora {
   position: absolute;
   inset: -10% -15% 42% -15%;
-  background: radial-gradient(
-    ellipse 62% 48% at 48% 58%,
-    rgba(125, 211, 252, 0.16) 0%,
-    rgba(45, 212, 191, 0.08) 44%,
-    transparent 74%
-  );
+  background: radial-gradient(ellipse 62% 48% at 48% 58%,
+      rgba(125, 211, 252, 0.16) 0%,
+      rgba(45, 212, 191, 0.08) 44%,
+      transparent 74%);
   filter: blur(36px);
   animation: auroraPulse 4.5s ease-in-out infinite alternate;
 }
@@ -779,6 +783,7 @@ input[type='range'].studio-slider::-moz-range-thumb {
     opacity: 0.65;
     transform: translateX(-2%) scaleY(0.95);
   }
+
   100% {
     opacity: 1;
     transform: translateX(2%) scaleY(1.06);
@@ -799,14 +804,36 @@ input[type='range'].studio-slider::-moz-range-thumb {
   display: block;
 }
 
-/* Responsive */
+/* Responsive: phones, phablets, foldables & tablets */
 @media (max-width: 780px) {
   .overlay-layer {
-    padding: 14px;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    gap: 10px;
+  }
+
+  .brand-cluster {
+    gap: 8px;
+  }
+
+  .brand-mark {
+    padding: 7px 12px;
+  }
+
+  .brand-title {
+    font-size: 1.12rem;
   }
 
   .theme-pills {
     display: none;
+  }
+
+  .audio-pill {
+    padding: 7px 11px;
+    gap: 8px;
   }
 
   .audio-label {
@@ -816,53 +843,145 @@ input[type='range'].studio-slider::-moz-range-thumb {
   .bottom-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 10px;
   }
 
   .wish-card {
     max-width: none;
-    padding: 16px;
+    padding: 15px 16px;
     border-radius: 18px;
   }
 
   .wish-recipient {
-    font-size: 1.55rem;
+    font-size: clamp(1.42rem, 5.4vw, 1.7rem);
+    margin-bottom: 6px;
   }
 
   .wish-message {
-    font-size: 0.88rem;
+    font-size: clamp(0.84rem, 3.4vw, 0.92rem);
+    line-height: 1.5;
     margin-bottom: 10px;
   }
 
+  .wish-footer {
+    padding-top: 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Two crisp balanced rows: zero clipped tabs, zero wrapped CTA text */
   .controls-stack {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     width: 100%;
   }
 
   .preset-strip {
-    flex-shrink: 1;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    padding: 4px;
+    gap: 2px;
+    overflow: visible;
   }
 
   .preset-btn {
-    padding: 5px 9px;
-    font-size: 0.72rem;
+    padding: 7px 4px;
+    font-size: 0.74rem;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .btn-primary {
-    padding: 9px 14px;
-    font-size: 0.8rem;
+  .cta-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .cta-row .btn-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+  }
+
+  .cta-row .btn-primary {
+    flex: 1;
+    height: 42px;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 0 16px;
+    font-size: 0.86rem;
   }
 
   .drawer-shell {
     top: auto;
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
     width: auto;
-    height: min(76vh, 600px);
+    height: min(82dvh, 640px);
     border-radius: 22px;
+  }
+
+  .drawer-header {
+    padding: 14px 16px 12px;
+  }
+
+  .drawer-tabs {
+    margin: 12px 16px 0;
+  }
+
+  .drawer-body {
+    padding: 14px 16px;
+  }
+
+  .drawer-footer {
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom));
+  }
+}
+/* Ultra-narrow phones (<= 360px) */
+@media (max-width: 360px) {
+  .preset-btn {
+    font-size: 0.68rem;
+    padding: 6px 2px;
+  }
+
+  .wish-hint {
+    display: none;
+  }
+}
+
+/* Landscape short phones */
+@media (max-height: 520px) and (orientation: landscape) {
+  .bottom-row {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .wish-card {
+    max-width: 340px;
+    padding: 12px 14px;
+  }
+
+  .wish-message {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+}
+
+/* Large ultrawide monitors */
+@media (min-width: 1600px) {
+  .overlay-layer {
+    padding: 36px 48px;
+  }
+
+  .wish-card {
+    max-width: 490px;
+    padding: 28px 30px;
   }
 }

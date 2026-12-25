@@ -13,6 +13,26 @@ const CHORD_PROGRESSION: number[][] = [
 
 const SPARK_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
 
+// Classic Jingle Bells chorus instrumental (frequency Hz, duration beats)
+const JINGLE_BELLS_MELODY: [number, number][] = [
+  // E E E - E E E - E G C D E -
+  [659.25, 1], [659.25, 1], [659.25, 2],
+  [659.25, 1], [659.25, 1], [659.25, 2],
+  [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+  // F F F F - F E E E - E D D E D - G -
+  [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+  [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+  [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2],
+  // E E E - E E E - E G C D E -
+  [659.25, 1], [659.25, 1], [659.25, 2],
+  [659.25, 1], [659.25, 1], [659.25, 2],
+  [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+  // F F F F - F E E E - G G F D C -
+  [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+  [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+  [783.99, 1], [783.99, 1], [698.46, 1], [587.33, 1], [523.25, 4],
+];
+
 export type AudioState = 'locked' | 'playing' | 'muted' | 'error';
 
 export class AudioEngine {
@@ -27,7 +47,11 @@ export class AudioEngine {
   private windLfo: OscillatorNode | null = null;
   private chordTimer: number | null = null;
   private jingleTimer: number | null = null;
+  private melodyTimer: number | null = null;
+  private melodyStep = 0;
   private chordIndex = 0;
+
+  private pendingAttachedSongUrl: string | null = null;
 
   private customAudioEl: HTMLAudioElement | null = null;
   private customAudioUrl: string | null = null;
@@ -152,6 +176,7 @@ export class AudioEngine {
         this.startWindBed();
         this.startPadProgression();
         this.startAmbientSleighBells();
+        this.startJingleBellsMelody();
         void this.preloadSantaVoice();
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unable to initialize audio context.';
@@ -174,6 +199,11 @@ export class AudioEngine {
       this.unlocked = true;
       this.lastError = null;
       this.emitState(this.muted ? 'muted' : 'playing');
+      // If recipient opened a wish link with an attached song, start it immediately on unlock!
+      if (this.pendingAttachedSongUrl && !this.attachedSongPlaying && !this.muted) {
+        const pending = this.pendingAttachedSongUrl;
+        void this.toggleAttachedSong(pending);
+      }
       return true;
     }
 
@@ -196,7 +226,7 @@ export class AudioEngine {
       if (mute) {
         this.customAudioEl.pause();
       } else if (this.unlocked) {
-        void this.customAudioEl.play().catch(() => {});
+        void this.customAudioEl.play().catch(() => { });
       }
     }
     if (this.attachedSongEl) {
@@ -238,6 +268,14 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     this.ambientGain.gain.cancelScheduledValues(now);
     this.ambientGain.gain.setTargetAtTime(ducked ? 0.14 : 0.52, now, 0.25);
+  }
+
+  /** Registers an attached wish song to autoplay as soon as allowed (immediately or on first gesture) */
+  public setDefaultAttachedSong(url: string | undefined): void {
+    this.pendingAttachedSongUrl = url || null;
+    if (url && this.unlocked && !this.muted && this.attachedSongUrl !== url) {
+      void this.toggleAttachedSong(url);
+    }
   }
 
   /** Play or pause an attached Christmas preview stream (iTunes AAC/MP3) with automatic ambience ducking */
@@ -346,7 +384,7 @@ export class AudioEngine {
     this.customSourceNode = src;
 
     if (!this.muted) {
-      void audioEl.play().catch(() => {});
+      void audioEl.play().catch(() => { });
     }
   }
 
@@ -811,6 +849,58 @@ export class AudioEngine {
     this.jingleTimer = window.setInterval(triggerSoftJingle, 2600);
   }
 
+  /** Gentle celesta/glockenspiel Jingle Bells instrumental when no external song is playing */
+  private startJingleBellsMelody(): void {
+    const playNext = () => {
+      if (this.disposed) return;
+      const [freq, beats] = JINGLE_BELLS_MELODY[this.melodyStep % JINGLE_BELLS_MELODY.length];
+      this.melodyStep += 1;
+      const beatMs = 460;
+      const durSec = Math.max(0.28, (beats * beatMs) / 1000);
+
+      if (
+        this.ctx &&
+        this.ambientGain &&
+        this.unlocked &&
+        !this.muted &&
+        !this.attachedSongPlaying &&
+        !this.customAudioEl
+      ) {
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        const chime = this.ctx.createOscillator();
+        chime.type = 'triangle';
+        chime.frequency.setValueAtTime(freq * 2.0, t);
+
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.082, t + 0.018);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + durSec * 1.15);
+
+        const chimeGain = this.ctx.createGain();
+        chimeGain.gain.setValueAtTime(0.022, t);
+        chimeGain.gain.exponentialRampToValueAtTime(0.0001, t + durSec * 0.6);
+
+        osc.connect(env);
+        chime.connect(chimeGain);
+        chimeGain.connect(env);
+        env.connect(this.ambientGain);
+
+        osc.start(t);
+        chime.start(t);
+        osc.stop(t + durSec * 1.2);
+        chime.stop(t + durSec * 0.7);
+      }
+
+      this.melodyTimer = window.setTimeout(playNext, beats * beatMs);
+    };
+
+    this.melodyTimer = window.setTimeout(playNext, 700);
+  }
+
   public dispose(): void {
     this.disposed = true;
     if (this.chordTimer !== null) {
@@ -820,6 +910,10 @@ export class AudioEngine {
     if (this.jingleTimer !== null) {
       window.clearInterval(this.jingleTimer);
       this.jingleTimer = null;
+    }
+    if (this.melodyTimer !== null) {
+      window.clearTimeout(this.melodyTimer);
+      this.melodyTimer = null;
     }
     this.stopAttachedSong();
     this.clearCustomTrack();
@@ -838,7 +932,7 @@ export class AudioEngine {
     }
 
     if (this.ctx) {
-      void this.ctx.close().catch(() => {});
+      void this.ctx.close().catch(() => { });
       this.ctx = null;
     }
     this.masterGain = null;

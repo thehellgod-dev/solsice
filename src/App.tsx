@@ -113,6 +113,17 @@ export default function App() {
     syncWishToUrl(wish);
   }, [wish]);
 
+  // Register attached wish song so it autoplays when recipient opens link (immediately or on first tap)
+  useEffect(() => {
+    audioEngine.setDefaultAttachedSong(wish.songUrl);
+  }, [audioEngine, wish.songUrl]);
+
+  // Attempt polite autoplay for shared links with an attached song right on mount
+  useEffect(() => {
+    if (!wish.songUrl) return;
+    void audioEngine.unlock();
+  }, [audioEngine]);
+
   const showToast = (message: string) => {
     setToast(message);
     if (toastTimerRef.current !== null) {

@@ -1182,7 +1182,18 @@ function CameraDirector({
   sleighForwardRef: React.MutableRefObject<THREE.Vector3>;
 }) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
+
+  // Adapt FOV smoothly across portrait phones, tablets, laptops & ultrawides
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    const aspect = size.width / Math.max(1, size.height);
+    const targetFov = aspect < 0.72 ? 62 : aspect < 0.95 ? 54 : aspect < 1.25 ? 48 : 44;
+    if (Math.abs(camera.fov - targetFov) > 0.1) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, size.width, size.height]);
 
   const isIntroRef = useRef(!reducedMotion);
   const introProgressRef = useRef(0);
